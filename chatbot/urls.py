@@ -1,6 +1,8 @@
+
 from django.urls import path
-from .views import views
+from . import views
 
 urlpatterns = [
-    path('', views.chatbot_view, name='chat_home'),
+    path("", views.chat_home, name="chat_home"),
+    path("api/chat/", views.chat_api, name="chat_api"),
 ]

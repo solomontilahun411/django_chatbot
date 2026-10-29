@@ -97,88 +97,91 @@
 </div>
 
 <script>
-    const messages = document.getElementById("messages");
-    const form = document.getElementById("chat-form");
-    const input = document.getElementById("user-input");
+ 
+const messages = document.getElementById("messages");
+const form = document.getElementById("chat-form");
+const input = document.getElementById("user-input");
 
-    let amharic = false;
+function getCookie(name) {
+    const cookies = document.cookie.split(";");
 
-    function toggleLanguage() {
-        amharic = !amharic;
+    for (const cookie of cookies) {
+        const item = cookie.trim();
 
-        document.getElementById("welcome-title").textContent =
-            amharic ? "ሰላም፣ እንኳን ደህና መጣህ! 👋" :
-                      "Hello, welcome! 👋";
-
-        document.getElementById("welcome-text").textContent =
-            amharic ? "ዛሬ እንዴት ልርዳህ?" :
-                      "I am EthioBot. How can I help you today?";
-
-        input.placeholder = amharic ?
-            "መልዕክት ጻፍ..." : "Message EthioBot...";
+        if (item.startsWith(name + "=")) {
+            return decodeURIComponent(
+                item.substring(name.length + 1)
+            );
+        }
     }
 
-    function addMessage(text, sender) {
-        const row = document.createElement("div");
-        row.className = "message " + sender;
+    return "";
+}
 
-        const bubble = document.createElement("div");
-        bubble.className = "bubble";
-        bubble.textContent = text;
+function addMessage(text, sender) {
+    const message = document.createElement("div");
+    message.className = "message " + sender;
 
-        row.appendChild(bubble);
-        messages.appendChild(row);
-        messages.scrollTop = messages.scrollHeight;
-    }
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
 
-    function getReply(text) {
-        const message = text.toLowerCase();
+    message.appendChild(bubble);
+    messages.appendChild(message);
+    messages.scrollTop = messages.scrollHeight;
+}
 
-        if (message.includes("ሰላም") || message.includes("hello") ||
-            message.includes("hi")) {
-            return message.includes("ሰላም") ?
-                "ሰላም! እንዴት ልርዳህ?" :
-                "Hello! How can I help you today?";
+async function submitMessage(text) {
+    const value = text.trim();
+
+    if (!value) return;
+
+    addMessage(value, "user");
+    input.value = "";
+    input.disabled = true;
+
+    try {
+        const response = await fetch("/api/chat/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken")
+            },
+            body: JSON.stringify({ message: value })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.reply || "Request failed");
         }
 
-        if (message.includes("django")) {
-            return "Django is a Python web framework. Let's learn it step by step!";
-        }
-
-        if (message.includes("help")) {
-            return "I can help you learn Django, Python, and web development.";
-        }
-
-        return amharic ?
-            "ይቅርታ፣ ጥያቄህን በደንብ አልተረዳሁም። እንደገና ጠይቀኝ።" :
-            "Sorry, I don't understand that yet. Try asking about Django!";
-    }
-
-    function submitMessage(text) {
-        const value = text.trim();
-        if (!value) return;
-
-        addMessage(value, "user");
-        input.value = "";
-
-        setTimeout(() => {
-            addMessage(getReply(value), "bot");
-        }, 400);
-    }
-
-    form.addEventListener("submit", function(event) {
-        event.preventDefault();
-        submitMessage(input.value);
-    });
-
-    function sendSuggestion(text) {
-        submitMessage(text);
-    }
-
-    function clearChat() {
-        messages.innerHTML = "";
+        addMessage(data.reply, "bot");
+    } catch (error) {
+        console.error(error);
+        addMessage(
+            "Sorry, an error occurred. Please try again.",
+            "bot"
+        );
+    } finally {
+        input.disabled = false;
         input.focus();
     }
+}
+
+form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    submitMessage(input.value);
+});
+
+function sendSuggestion(text) {
+    submitMessage(text);
+}
+
+function clearChat() {
+    messages.innerHTML = "";
+    input.focus();
+}
 </script>
 
 </body>
