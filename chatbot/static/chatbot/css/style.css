@@ -35,7 +35,6 @@ button {
     min-height: 100vh;
 }
 
-/* Sidebar */
 .sidebar {
     width: 260px;
     min-height: 100vh;
@@ -112,11 +111,26 @@ button {
 }
 
 .menu-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: left;
     padding: 14px 12px;
     border-radius: 10px;
     margin-bottom: 6px;
     color: #646981;
     font-size: 14px;
+}
+
+.menu-item span {
+    display: inline-block;
+    width: 28px;
+    font-size: 17px;
+}
+
+.menu-item:hover {
+    background: #f7f6ff;
+    color: var(--primary);
 }
 
 .menu-item.active {
@@ -133,6 +147,7 @@ button {
     margin-top: auto;
     padding: 20px 5px 0;
     font-size: 13px;
+    overflow-wrap: anywhere;
 }
 
 .avatar {
@@ -144,9 +159,17 @@ button {
     display: grid;
     place-items: center;
     font-weight: 700;
+    flex-shrink: 0;
 }
 
-/* Main area */
+.profile-btn {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    font-size: 22px;
+    color: var(--muted);
+}
+
 .main {
     flex: 1;
     min-width: 0;
@@ -191,6 +214,19 @@ button {
     padding: 11px 14px;
     border-radius: 9px;
     color: #535772;
+}
+
+.search-box {
+    padding: 15px 24px 0;
+}
+
+.search-box input {
+    width: 100%;
+    max-width: 500px;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    outline: none;
 }
 
 .chat-area {
@@ -250,7 +286,6 @@ button {
     transform: translateY(-2px);
 }
 
-/* Chat messages */
 .message {
     display: flex;
     margin: 18px auto;
@@ -281,7 +316,6 @@ button {
     border-bottom-left-radius: 4px;
 }
 
-/* Message input */
 .composer-area {
     padding: 15px 24px 20px;
     background: var(--background);
@@ -331,10 +365,14 @@ button {
     margin: 12px 0 0;
 }
 
-/* Mobile responsive */
 @media (max-width: 700px) {
     .sidebar {
-        display: none;
+        width: 190px;
+        padding: 20px 10px;
+    }
+
+    .brand h2 {
+        font-size: 16px;
     }
 
     .topbar {
@@ -364,5 +402,32 @@ button {
     .language-btn {
         font-size: 11px;
         padding: 9px;
+    }
+}
+
+@media (max-width: 420px) {
+    .sidebar {
+        width: 150px;
+        padding: 15px 8px;
+    }
+
+    .brand {
+        gap: 7px;
+        padding: 0;
+    }
+
+    .brand-icon {
+        width: 35px;
+        height: 35px;
+    }
+
+    .menu-item {
+        font-size: 12px;
+        padding: 12px 5px;
+    }
+
+    .new-chat {
+        font-size: 12px;
+        padding: 11px 7px;
     }
 }

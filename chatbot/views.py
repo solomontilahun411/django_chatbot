@@ -6,75 +6,50 @@ from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
+from .models import ChatMessage
+
 
 @ensure_csrf_cookie
 def chat_home(request):
-    return render(request, "chatbot/index.html")
+    chat_messages = list(
+        ChatMessage.objects.order_by("-created_at")[:50]
+    )
+
+    chat_messages.reverse()
+
+    return render(
+        request,
+        "chatbot/index.html",
+        {"chat_messages": chat_messages}
+    )
 
 
 def get_bot_reply(message):
     text = message.lower().strip()
 
-    # Greetings
     if any(word in text for word in ["hello", "hi", "hey", "ሰላም"]):
-        return (
-            "Hello! ሰላም! How can I help you? "
-            "እንዴት ልርዳህ?"
-        )
+        return "Hello! ሰላም! How can I help you?"
 
-    # Python questions
     elif "python" in text:
-        return (
-            "Python is a popular programming language. "
-            "Python ታዋቂ የፕሮግራሚንግ ቋንቋ ነው።"
-        )
+        return "Python is a popular programming language."
 
-    # Django questions
     elif "django" in text:
-        return (
-            "Django is a Python web framework used to build websites. "
-            "Django ድረ-ገጾችን ለመገንባት የሚያገለግል "
-            "የPython framework ነው።"
-        )
+        return "Django is a Python web framework."
 
-    # HTML questions
     elif "html" in text:
-        return (
-            "HTML structures web pages. "
-            "HTML የድረ-ገጽን መዋቅር ይፈጥራል።"
-        )
+        return "HTML structures web pages."
 
-    # CSS questions
     elif "css" in text:
-        return (
-            "CSS styles web pages. "
-            "CSS የድረ-ገጽን ውበትና አቀማመጥ ይቆጣጠራል።"
-        )
+        return "CSS styles web pages."
 
-    # JavaScript questions
     elif "javascript" in text:
-        return (
-            "JavaScript adds interactivity to websites. "
-            "JavaScript ድረ-ገጾችን ተግባቢ ያደርጋል።"
-        )
+        return "JavaScript adds interactivity to websites."
 
-    # Help requests
     elif "help" in text or "እርዳታ" in text:
-        return (
-            "I can answer basic questions about Python, Django, "
-            "HTML, CSS, and JavaScript. "
-            "ስለ Python, Django, HTML, CSS እና JavaScript "
-            "መሠረታዊ ጥያቄዎችን መመለስ እችላለሁ።"
-        )
+        return "I can help with Python, Django, HTML, CSS, and JavaScript."
 
-    # Unknown questions
     else:
-        return (
-            "I don't know that answer yet. Please ask about Python, "
-            "Django, HTML, CSS, or JavaScript. "
-            "ይህን ጥያቄ ገና መመለስ አልችልም። "
-            "ስለ Python ወይም Django ጠይቀኝ።"
-        )
+        return "I don't know that answer yet. Please ask about Python, Django, HTML, CSS, or JavaScript."
 
 
 @require_POST
@@ -86,7 +61,7 @@ def chat_api(request):
         if not isinstance(message, str):
             return JsonResponse(
                 {"reply": "Message must be text."},
-                status=400,
+                status=400
             )
 
         message = message.strip()
@@ -94,15 +69,23 @@ def chat_api(request):
     except (json.JSONDecodeError, UnicodeDecodeError):
         return JsonResponse(
             {"reply": "Invalid message."},
-            status=400,
+            status=400
         )
 
     if not message:
         return JsonResponse(
-            {"reply": "Please enter a message. / እባክህ መልዕክት ጻፍ።"},
-            status=400,
+            {"reply": "Please enter a message."},
+            status=400
         )
 
     reply = get_bot_reply(message)
 
-    return JsonResponse({"reply": reply})
+    ChatMessage.objects.create(
+        user_message=message,
+        bot_response=reply
+    )
+
+    return JsonResponse({
+        "reply": reply,
+        "bot_response": reply
+    })

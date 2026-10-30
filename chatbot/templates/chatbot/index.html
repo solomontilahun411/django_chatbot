@@ -1,11 +1,12 @@
 
 {% load static %}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EthioBot | AI Assistant</title>
+    <title>Django Chatbot</title>
     <link rel="stylesheet" href="{% static 'chatbot/css/style.css' %}">
 </head>
 <body>
@@ -15,92 +16,112 @@
         <div class="brand">
             <div class="brand-icon">✦</div>
             <div>
-                <h2>EthioBot</h2>
+                <h2>AI Chatbot</h2>
                 <small>Smart Assistant</small>
             </div>
         </div>
 
-        <button class="new-chat" onclick="clearChat()">
+        <button class="new-chat" onclick="newChat()">
             <span>＋</span> New Chat
         </button>
 
-        <div class="sidebar-label">MENU / ምናሌ</div>
+        <div class="sidebar-label">MENU</div>
 
-        <div class="menu-item active">💬 &nbsp; Chat</div>
-        <div class="menu-item">🌐 &nbsp; Language / ቋንቋ</div>
-        <div class="menu-item">⚙️ &nbsp; Settings</div>
+        <button class="menu-item active" onclick="showHistory()">
+            <span>◷</span> Chat History
+        </button>
+
+        <button class="menu-item" onclick="toggleSearch()">
+            <span>⌕</span> Search Chats
+        </button>
+
+        <button class="menu-item" onclick="showSettings()">
+            <span>⚙</span> Settings
+        </button>
+
+        <button class="menu-item" onclick="deleteChat()">
+            <span>▤</span> Delete Chat
+        </button>
 
         <div class="sidebar-bottom">
-            <div class="avatar">EB</div>
-            <div>
-                <strong>EthioBot User</strong>
-                <small>Free Account</small>
+            <div class="avatar">
+                {{ request.user.username|first|upper|default:"U" }}
             </div>
+            <div>
+                <strong>{{ request.user.username|default:"Guest User" }}</strong>
+                <small>My Profile</small>
+            </div>
+            <button class="profile-btn" onclick="showProfile()">⋮</button>
         </div>
     </aside>
 
     <main class="main">
         <header class="topbar">
             <div>
-                <h3>AI Chat Assistant</h3>
-                <p><span class="online-dot"></span> Ready to help you</p>
+                <h3>AI Assistant</h3>
+                <p><span class="online-dot"></span> Online - Ready to help</p>
             </div>
             <button class="language-btn" onclick="toggleLanguage()">
-                🌐 English / አማርኛ
+                English / አማርኛ
             </button>
         </header>
 
-        <section class="chat-area" id="messages">
-            <div class="welcome">
+        <div id="search-box" class="search-box" style="display:none;">
+            <input
+                type="text"
+                id="search-input"
+                placeholder="Search your messages..."
+                oninput="searchChats()"
+            >
+        </div>
+
+        <section class="chat-area" id="chat-area">
+            <div class="welcome" id="welcome">
                 <div class="welcome-icon">✦</div>
-                <h1 id="welcome-title">Hello, welcome! 👋</h1>
-                <p id="welcome-text">
-                    I am EthioBot. How can I help you today?
-                </p>
-                <p class="amharic">
-                    ሰላም! እኔ EthioBot ነኝ።
-                    ዛሬ እንዴት ልርዳህ?
-                </p>
+                <h1>Welcome to AI Chatbot</h1>
+                <p>Your intelligent assistant for learning, coding and answering questions.</p>
+                <p class="amharic">ሰላም! ወደ AI Chatbot በደህና መጡ። እንዴት ልርዳችሁ?</p>
 
                 <div class="suggestions">
-                    <button onclick="sendSuggestion('Hello')">
-                        👋 Say Hello
-                    </button>
-                    <button onclick="sendSuggestion('Help me learn Django')">
-                        💻 Learn Django
-                    </button>
-                    <button onclick="sendSuggestion('ሰላም')">
-                        🇪🇹 በአማርኛ ውይይት
-                    </button>
+                    <button onclick="sendSuggestion('What is Python?')">What is Python?</button>
+                    <button onclick="sendSuggestion('What is Django?')">Learn Django</button>
+                    <button onclick="sendSuggestion('Help me with HTML')">HTML Help</button>
                 </div>
+            </div>
+
+            <div id="messages">
+                {% for item in chat_messages %}
+                    <div class="message user">
+                        <div class="bubble">{{ item.user_message }}</div>
+                    </div>
+                    <div class="message bot">
+                        <div class="bubble">{{ item.bot_response }}</div>
+                    </div>
+                {% endfor %}
             </div>
         </section>
 
-        <footer class="composer-area">
+        <div class="composer-area">
             <form id="chat-form">
                 <input
-                    id="user-input"
                     type="text"
-                    placeholder="Message EthioBot... / መልዕክት ጻፍ..."
+                    id="user-input"
+                    placeholder="Type your message..."
                     autocomplete="off"
                     required
                 >
-                <button class="send-btn" type="submit" aria-label="Send">
-                    ➤
-                </button>
+                <button type="submit" class="send-btn">➤</button>
             </form>
-            <p class="disclaimer">
-                EthioBot can make mistakes. Always verify important information.
-            </p>
-        </footer>
+            <p class="disclaimer">AI can make mistakes. Please verify important information.</p>
+        </div>
     </main>
 </div>
 
 <script>
- 
 const messages = document.getElementById("messages");
 const form = document.getElementById("chat-form");
 const input = document.getElementById("user-input");
+const welcome = document.getElementById("welcome");
 
 function getCookie(name) {
     const cookies = document.cookie.split(";");
@@ -109,9 +130,7 @@ function getCookie(name) {
         const item = cookie.trim();
 
         if (item.startsWith(name + "=")) {
-            return decodeURIComponent(
-                item.substring(name.length + 1)
-            );
+            return decodeURIComponent(item.substring(name.length + 1));
         }
     }
 
@@ -136,7 +155,9 @@ async function submitMessage(text) {
 
     if (!value) return;
 
+    welcome.style.display = "none";
     addMessage(value, "user");
+
     input.value = "";
     input.disabled = true;
 
@@ -157,31 +178,72 @@ async function submitMessage(text) {
         }
 
         addMessage(data.reply, "bot");
+
     } catch (error) {
         console.error(error);
-        addMessage(
-            "Sorry, an error occurred. Please try again.",
-            "bot"
-        );
+        addMessage("Sorry, an error occurred. Please try again.", "bot");
+
     } finally {
         input.disabled = false;
         input.focus();
     }
 }
 
-form.addEventListener("submit", function (event) {
+form.addEventListener("submit", function(event) {
     event.preventDefault();
     submitMessage(input.value);
 });
+
+function newChat() {
+    messages.innerHTML = "";
+    welcome.style.display = "block";
+    input.value = "";
+    input.focus();
+}
+
+function showHistory() {
+    window.location.reload();
+}
+
+function toggleSearch() {
+    const searchBox = document.getElementById("search-box");
+    searchBox.style.display =
+        searchBox.style.display === "none" ? "block" : "none";
+}
+
+function searchChats() {
+    const query = document.getElementById("search-input").value.toLowerCase();
+    const chatMessages = messages.querySelectorAll(".message");
+
+    chatMessages.forEach(function(message) {
+        const text = message.textContent.toLowerCase();
+        message.style.display = text.includes(query) ? "flex" : "none";
+    });
+}
+
+function showSettings() {
+    alert("Settings will be available soon.");
+}
+
+function deleteChat() {
+    if (confirm("Clear the messages from this screen?")) {
+        newChat();
+    }
+}
+
+function showProfile() {
+    alert("Username: {{ request.user.username|default:'Guest User'|escapejs }}");
+}
+
+function toggleLanguage() {
+    alert("Language settings will be available soon.");
+}
 
 function sendSuggestion(text) {
     submitMessage(text);
 }
 
-function clearChat() {
-    messages.innerHTML = "";
-    input.focus();
-}
+messages.scrollTop = messages.scrollHeight;
 </script>
 
 </body>
